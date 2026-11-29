@@ -1,8 +1,9 @@
 # 画面設計（Figma）
 
 ## Figma の URL
-<!-- Figma の右上「共有」→「リンクをコピー」で取ったURLを、下の行に貼る（「リンクを知っている人は閲覧可」にしておく） -->
-（ここに Figma の共有リンクを貼る）
+https://www.figma.com/design/lE6ebnIeyRTXHK2fXa5phE/dance-event-board?node-id=0-1
+
+（ファイル内の「Page 1」ページに ①〜⑤ の画面がある）
 
 - 形式: ワイヤーフレーム（白黒・枠のみ）
 - サイズ: スマートフォン（iPhone 16、393×852）。Instagram から来るスマホの利用者が多い想定のため、スマホ版から設計した
