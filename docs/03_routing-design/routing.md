@@ -69,6 +69,6 @@ require __DIR__.'/auth.php';
 ## 設計の確認
 | 確認すること | 結果 |
 |---|---|
-| Week 18 の機能要件（F1〜F10）がすべてどれかのルートで実現できるか | F1: Breeze / F2: events.index / F3: events.show / F4: events.create・store / F5: events.edit・update・destroy / F6: Policy / F7: events.index のパラメータ / F8: events.store・update / F9: events.want / F10: mypage |
+| MVP の機能要件（F1〜F10）と Should（F11）がすべてどれかのルートで実現できるか | F1: Breeze / F2: events.index / F3: events.show / F4: events.create・store / F5: events.edit・update・destroy / F6: Policy / F7: events.index のパラメータ / F8: events.store・update / F9: events.want / F10・F11: mypage / F13（Could）: events.index に keyword パラメータを足す |
 | 他人のイベントを編集・削除できるルートがないか | edit・update・destroy に EventPolicy を付ける |
 | Ajax で呼ぶルートが1つ以上あるか | events.want（JSON を返す） |
