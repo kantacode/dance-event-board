@@ -46,4 +46,10 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    // このユーザーが投稿したイベント
+    public function events()
+    {
+        return $this->hasMany(Event::class);
+    }
 }
