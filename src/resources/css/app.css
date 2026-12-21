@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Alpine.js が動くまで、x-cloak を付けた要素を隠す（ちらつき防止） */
+[x-cloak] {
+    display: none !important;
+}

@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Event extends Model
 {
+    use HasFactory;
+
     // エリア（都道府県）の選択肢
     public const PREFECTURES = [
         '北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県',
@@ -53,5 +56,17 @@ class Event extends Model
     public function genre()
     {
         return $this->belongsTo(Genre::class);
+    }
+
+    // このイベントに「出たい」を押したユーザー（多対多）
+    public function wantedBy()
+    {
+        return $this->belongsToMany(User::class, 'event_wants')->withTimestamps();
+    }
+
+    // 締切まで3日以内か（「締切間近」の印に使う）
+    public function isDeadlineSoon(): bool
+    {
+        return $this->entry_deadline->lte(today()->addDays(3));
     }
 }

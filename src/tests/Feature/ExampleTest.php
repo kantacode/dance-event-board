@@ -8,12 +8,12 @@ use Tests\TestCase;
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * トップページ（/）はイベント一覧に移動する
      */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_the_top_page_redirects_to_events(): void
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertRedirect('/events');
     }
 }

@@ -19,6 +19,9 @@
                         <x-nav-link :href="route('events.create')" :active="request()->routeIs('events.create')">
                             イベントを投稿
                         </x-nav-link>
+                        <x-nav-link :href="route('mypage')" :active="request()->routeIs('mypage')">
+                            マイページ
+                        </x-nav-link>
                     @endauth
                 </div>
             </div>
@@ -86,6 +89,9 @@
             @auth
                 <x-responsive-nav-link :href="route('events.create')" :active="request()->routeIs('events.create')">
                     イベントを投稿
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('mypage')" :active="request()->routeIs('mypage')">
+                    マイページ
                 </x-responsive-nav-link>
             @endauth
         </div>

@@ -52,4 +52,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(Event::class);
     }
+
+    // このユーザーが「出たい」を押したイベント（多対多）
+    public function wantedEvents()
+    {
+        return $this->belongsToMany(Event::class, 'event_wants')->withTimestamps();
+    }
 }
