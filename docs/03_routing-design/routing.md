@@ -55,16 +55,21 @@
 ```php
 Route::get('/', fn () => redirect()->route('events.index'));
 
-Route::resource('events', EventController::class)->only(['index', 'show']);
-
+// ログインが必要なルートを先に登録する（下の「ルートの順番」を参照）
 Route::middleware('auth')->group(function () {
     Route::resource('events', EventController::class)->except(['index', 'show']);
     Route::post('/events/{event}/want', [EventWantController::class, 'toggle'])->name('events.want');
     Route::get('/mypage', [MyPageController::class, 'index'])->name('mypage');
 });
 
+// ログインしなくても見られるルート（一覧・詳細）は後に登録する
+Route::resource('events', EventController::class)->only(['index', 'show']);
+
 require __DIR__.'/auth.php';
 ```
+
+### ルートの順番（Week 22 で修正）
+最初の設計では、一覧・詳細（`index`・`show`）を先に登録していた。この順番だと、`GET /events/create` が先に登録された `GET /events/{event}`（詳細）に一致し、`create` をイベントの ID として探して **404** になる。Laravel のルートは上から順に照合されるため、`/events/create` を含むログイン必須のグループを先に、`/events/{event}` を含む一覧・詳細を後に登録する。
 
 ## 設計の確認
 | 確認すること | 結果 |
