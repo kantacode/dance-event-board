@@ -1,39 +1,39 @@
-{{-- イベントのカード（一覧・マイページで使う） --}}
-@props(['event', 'wanted' => false])
+{{-- イベントのカード（一覧・マイページで使う）
+     owner を付けると、「出たい」ボタンの代わりに編集・削除ボタンを出す --}}
+@props(['event', 'wanted' => false, 'owner' => false, 'index' => 0])
 
-<div class="bg-white rounded-lg shadow hover:shadow-lg transition overflow-hidden flex flex-col">
-    <a href="{{ route('events.show', $event) }}" class="block">
-        @if ($event->flyer_path)
-            <img src="{{ asset('storage/' . $event->flyer_path) }}" alt="{{ $event->title }}のフライヤー" class="w-full h-48 object-cover">
-        @else
-            <div class="w-full h-48 bg-gradient-to-br from-indigo-100 to-pink-100 flex items-center justify-center text-gray-400 text-sm">NO IMAGE</div>
-        @endif
-    </a>
+<li class="card" style="--i:{{ $index }}">
+    <div class="thumb"><x-event-flyer :event="$event" /></div>
 
-    <div class="p-4 flex flex-col flex-1">
-        <div class="flex flex-wrap gap-2 text-xs">
-            <span class="bg-indigo-100 text-indigo-700 px-2 py-1 rounded">{{ $event->genre->name }}</span>
-            <span class="bg-gray-100 text-gray-700 px-2 py-1 rounded">{{ $event->prefecture }}</span>
+    <div class="info">
+        <p class="tags">
+            <span class="tag g">{{ $event->genre->name }}</span>
             @if ($event->is_beginner_ok)
-                <span class="bg-green-100 text-green-700 px-2 py-1 rounded">初心者OK</span>
+                <span class="tag b">初心者OK</span>
             @endif
-            @if ($event->entry_deadline->gte(today()) && $event->isDeadlineSoon())
-                <span class="bg-red-100 text-red-700 px-2 py-1 rounded font-semibold">締切間近</span>
+        </p>
+
+        <h2 class="name"><a href="{{ route('events.show', $event) }}">{{ $event->title }}</a></h2>
+
+        <p class="meta">
+            <time datetime="{{ $event->held_at->format('Y-m-d\TH:i') }}">{{ $event->held_at->isoFormat('M/D(dd) H:mm') }}</time><br>
+            {{ $event->venue }} / {{ $event->prefecture }}
+            @if ($owner)
+                <br>出たい {{ $event->wanted_by_count }}人
             @endif
-        </div>
+        </p>
 
-        <a href="{{ route('events.show', $event) }}" class="block mt-2">
-            <h3 class="text-lg font-bold text-gray-900 hover:text-indigo-700">{{ $event->title }}</h3>
-        </a>
+        <div class="foot">
+            <x-event-deadline :event="$event" />
 
-        <dl class="text-sm text-gray-600 mt-2 space-y-1">
-            <div class="flex gap-2"><dt class="font-semibold">開催</dt><dd>{{ $event->held_at->format('Y/m/d H:i') }}</dd></div>
-            <div class="flex gap-2"><dt class="font-semibold text-red-600">締切</dt><dd class="text-red-600">{{ $event->entry_deadline->format('Y/m/d') }}</dd></div>
-        </dl>
-
-        <div class="mt-auto pt-4 flex items-center justify-between">
-            <x-want-button :event="$event" :wanted="$wanted" :count="$event->wanted_by_count ?? 0" />
-            <a href="{{ route('events.show', $event) }}" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">詳細 →</a>
+            @if ($owner)
+                <span class="owner">
+                    <a class="mini" href="{{ route('events.edit', $event) }}">編集</a>
+                    <x-delete-button :event="$event" class="mini danger">削除</x-delete-button>
+                </span>
+            @else
+                <x-want-button :event="$event" :wanted="$wanted" :count="$event->wanted_by_count ?? 0" />
+            @endif
         </div>
     </div>
-</div>
+</li>

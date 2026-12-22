@@ -1,0 +1,43 @@
+# イメージに入れないもの（送るファイルを減らし、秘密の情報が入らないようにする）
+
+.git
+.gitignore
+.github
+
+# 依存関係（イメージの中で入れ直す）
+**/node_modules
+**/vendor
+
+# 環境設定（APP_KEY や DB のパスワードが入るので、絶対にイメージに入れない）
+**/.env
+**/.env.*
+certs
+
+# テスト・開発ツール
+src/tests
+src/phpunit.xml
+src/.phpunit.cache
+src/.phpunit.result.cache
+
+# 実行中に作られるファイル
+src/storage/logs/*
+src/storage/framework/cache/*
+src/storage/framework/sessions/*
+src/storage/framework/views/*
+# 開発中にアップロードした画像
+src/storage/app/public/*
+src/bootstrap/cache/*.php
+
+# ビルド成果物（イメージの中でビルドし直す）
+# public/hot が入ると、本番の画面が開発用サーバーを見に行って CSS が当たらなくなる
+src/public/hot
+src/public/build
+src/public/storage
+
+# その他
+.vscode
+README.md
+docs
+pr-screenshots
+test-flyer.png
+docker-compose*.yml

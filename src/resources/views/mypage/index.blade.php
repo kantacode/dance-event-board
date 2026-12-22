@@ -1,72 +1,61 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">マイページ</h2>
-    </x-slot>
-
-    {{-- タブの切り替え（Alpine.js） --}}
-    <div class="py-6 sm:py-8" x-data="{ tab: 'wanted' }">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <x-flash-message />
-
-            <div class="flex gap-2 border-b mb-6">
-                <button type="button" @click="tab = 'wanted'"
-                        :class="tab === 'wanted' ? 'border-pink-600 text-pink-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
-                        class="px-4 py-2 border-b-2 font-semibold -mb-px">
-                    出たいイベント（{{ $wantedEvents->count() }}）
-                </button>
-                <button type="button" @click="tab = 'mine'"
-                        :class="tab === 'mine' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
-                        class="px-4 py-2 border-b-2 font-semibold -mb-px">
-                    投稿したイベント（{{ $myEvents->count() }}）
-                </button>
-            </div>
-
-            {{-- 「出たい」で保存したイベント --}}
-            <section x-show="tab === 'wanted'">
-                @if ($wantedEvents->isEmpty())
-                    <div class="bg-white rounded-lg shadow p-8 text-center text-gray-600">
-                        まだ「出たい」を押したイベントはありません。
-                        <a href="{{ route('events.index') }}" class="text-indigo-600 hover:underline">イベントを探す →</a>
-                    </div>
-                @else
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        @foreach ($wantedEvents as $event)
-                            <x-event-card :event="$event" :wanted="true" />
-                        @endforeach
-                    </div>
-                @endif
-            </section>
-
-            {{-- 自分が投稿したイベント --}}
-            <section x-show="tab === 'mine'" x-cloak>
-                @if ($myEvents->isEmpty())
-                    <div class="bg-white rounded-lg shadow p-8 text-center text-gray-600">
-                        まだイベントを投稿していません。
-                        <a href="{{ route('events.create') }}" class="text-indigo-600 hover:underline">イベントを投稿する →</a>
-                    </div>
-                @else
-                    <div class="bg-white rounded-lg shadow divide-y">
-                        @foreach ($myEvents as $event)
-                            <div class="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                <div>
-                                    <a href="{{ route('events.show', $event) }}" class="font-bold text-gray-900 hover:text-indigo-700">{{ $event->title }}</a>
-                                    <p class="text-sm text-gray-600">
-                                        {{ $event->genre->name }} ／ 開催 {{ $event->held_at->format('Y/m/d H:i') }} ／
-                                        <span class="{{ $event->entry_deadline->lt(today()) ? 'text-gray-400' : 'text-red-600' }}">
-                                            締切 {{ $event->entry_deadline->format('Y/m/d') }}{{ $event->entry_deadline->lt(today()) ? '（募集終了）' : '' }}
-                                        </span>
-                                        ／ 出たい {{ $event->wanted_by_count }}人
-                                    </p>
-                                </div>
-                                <div class="flex gap-2 shrink-0">
-                                    <a href="{{ route('events.show', $event) }}" class="text-sm px-3 py-1 rounded border hover:bg-gray-50">詳細</a>
-                                    <a href="{{ route('events.edit', $event) }}" class="text-sm px-3 py-1 rounded border border-indigo-300 text-indigo-700 hover:bg-indigo-50">編集</a>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </section>
+<x-app-layout title="マイページ">
+    <div class="profile">
+        <span class="av" aria-hidden="true">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
+        <h1>{{ Auth::user()->name }}</h1>
+        <div class="profile-links">
+            <a class="mini" href="{{ route('profile.edit') }}">プロフィール編集</a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="mini">ログアウト</button>
+            </form>
         </div>
     </div>
+
+    {{-- タブの切り替え（Alpine.js） --}}
+    <div x-data="{ tab: 'wanted' }" class="pb-12">
+        <div class="tabs" role="tablist" aria-label="マイページ">
+            <button type="button" class="tab" role="tab" id="t-wanted" aria-controls="p-wanted" aria-selected="true" :aria-selected="(tab === 'wanted').toString()" @click="tab = 'wanted'">
+                出たいイベント<span class="c">{{ $wantedEvents->count() }}</span>
+            </button>
+            <button type="button" class="tab" role="tab" id="t-mine" aria-controls="p-mine" aria-selected="false" :aria-selected="(tab === 'mine').toString()" @click="tab = 'mine'">
+                投稿したイベント<span class="c">{{ $myEvents->count() }}</span>
+            </button>
+        </div>
+
+        {{-- 「出たい」で保存したイベント --}}
+        <div role="tabpanel" id="p-wanted" aria-labelledby="t-wanted" x-show="tab === 'wanted'">
+            @if ($wantedEvents->isEmpty())
+                <div class="empty">
+                    <b>保存したイベントはありません</b>
+                    一覧でハートの「出たい」を押すと、ここに集まります。<br>
+                    <a class="btn" href="{{ route('events.index') }}">イベントを探す</a>
+                </div>
+            @else
+                <ul class="cards">
+                    @foreach ($wantedEvents as $event)
+                        <x-event-card :event="$event" :wanted="true" :index="$loop->index" />
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+
+        {{-- 自分が投稿したイベント --}}
+        <div role="tabpanel" id="p-mine" aria-labelledby="t-mine" x-show="tab === 'mine'" x-cloak>
+            @if ($myEvents->isEmpty())
+                <div class="empty">
+                    <b>まだ投稿していません</b>
+                    出演者を集めたいイベントを投稿しましょう。<br>
+                    <a class="btn primary" href="{{ route('events.create') }}">イベントを投稿する</a>
+                </div>
+            @else
+                <ul class="cards">
+                    @foreach ($myEvents as $event)
+                        <x-event-card :event="$event" owner :index="$loop->index" />
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </div>
+
+    <x-delete-modal />
 </x-app-layout>

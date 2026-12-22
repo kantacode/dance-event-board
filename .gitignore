@@ -1,4 +1,6 @@
 .env
+.env.production
+certs/
 .vscode/
 test-flyer.png
 pr-screenshots/

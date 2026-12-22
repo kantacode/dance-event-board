@@ -18,9 +18,20 @@ class EventFactory extends Factory
     {
         $titles = ['NEXT STAGE', 'GROOVE NIGHT', 'STEP UP SHOWCASE', 'FREESTYLE JAM', 'DANCE FES', 'MIDNIGHT FUNK',
             'FRESH FACES', 'CYPHER SESSION', 'SPOTLIGHT', 'RHYTHM NATION', 'NEW WAVE', 'BEAT CONNECTION'];
-        $venues = ['渋谷 club asia', '新宿 MARZ', '池袋 bed', '横浜 BAYSIS', '大宮 Hearts', '梅田 CLUB QUATTRO',
-            '名古屋 club JB\'s', '福岡 Kieth Flack', '千葉 LOOK', '下北沢 SHELTER'];
-        $prefectures = ['東京都', '東京都', '東京都', '神奈川県', '埼玉県', '千葉県', '大阪府', '愛知県', '福岡県'];
+        // 会場名 => 都道府県（会場とエリアが食い違わないように、セットで選ぶ）
+        $venues = [
+            '渋谷 club asia' => '東京都',
+            '新宿 MARZ' => '東京都',
+            '池袋 bed' => '東京都',
+            '下北沢 SHELTER' => '東京都',
+            '横浜 BAYSIS' => '神奈川県',
+            '大宮 Hearts' => '埼玉県',
+            '千葉 LOOK' => '千葉県',
+            '梅田 CLUB QUATTRO' => '大阪府',
+            '名古屋 club JB\'s' => '愛知県',
+            '福岡 Kieth Flack' => '福岡県',
+        ];
+        $venue = fake()->randomElement(array_keys($venues));
 
         // 締切は今日から60日後までのどこか。開催日は締切の3〜20日後
         $deadline = today()->addDays(fake()->numberBetween(0, 60));
@@ -29,14 +40,14 @@ class EventFactory extends Factory
         return [
             'user_id' => User::factory(),
             'genre_id' => fn () => Genre::inRandomOrder()->value('id'),
-            'title' => fake()->randomElement($titles) . ' vol.' . fake()->numberBetween(1, 30),
+            'title' => fake()->randomElement($titles).' vol.'.fake()->numberBetween(1, 30),
             'description' => "ショーケース出演者を募集しています！\n1チーム3分以内、人数は自由です。\nリハーサルは当日15時からを予定しています。",
             'held_at' => $heldAt,
-            'venue' => fake()->randomElement($venues),
-            'prefecture' => fake()->randomElement($prefectures),
+            'venue' => $venue,
+            'prefecture' => $venues[$venue],
             'entry_deadline' => $deadline,
             'entry_fee' => fake()->randomElement([0, 1000, 1500, 2000, 3000]),
-            'contact' => 'Instagram @' . fake()->userName(),
+            'contact' => 'Instagram @'.fake()->userName(),
             'is_beginner_ok' => fake()->boolean(40),
             'flyer_path' => null,
         ];

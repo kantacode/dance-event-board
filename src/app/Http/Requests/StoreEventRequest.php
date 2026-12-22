@@ -16,6 +16,16 @@ class StoreEventRequest extends FormRequest
         return true;
     }
 
+    /**
+     * エントリー費が空欄なら 0（無料）として扱う
+     */
+    protected function prepareForValidation(): void
+    {
+        if (! $this->filled('entry_fee')) {
+            $this->merge(['entry_fee' => 0]);
+        }
+    }
+
     public function rules(): array
     {
         return [

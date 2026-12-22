@@ -28,9 +28,11 @@ class EventController extends Controller
             $query->where('genre_id', $request->genre);
         }
 
-        // エリア（都道府県）で絞り込み（?prefecture=東京都）
-        if ($request->filled('prefecture')) {
-            $query->where('prefecture', $request->prefecture);
+        // エリア（都道府県）で絞り込み。複数選べる（?prefecture[]=東京都&prefecture[]=神奈川県）
+        // array_intersect で、都道府県の一覧にない値は無視する
+        $selectedPrefectures = array_values(array_intersect(Event::PREFECTURES, (array) $request->input('prefecture')));
+        if ($selectedPrefectures) {
+            $query->whereIn('prefecture', $selectedPrefectures);
         }
 
         // 初心者OKだけ（?beginner=1）
@@ -59,9 +61,9 @@ class EventController extends Controller
             : [];
 
         $genres = Genre::orderBy('id')->get();
-        $prefectures = Event::PREFECTURES;
+        $regions = Event::REGIONS;
 
-        return view('events.index', compact('events', 'wantedIds', 'genres', 'prefectures'));
+        return view('events.index', compact('events', 'wantedIds', 'genres', 'regions', 'selectedPrefectures'));
     }
 
     /**
