@@ -1,0 +1,114 @@
+name: CI/CD Pipeline
+
+# どのブランチに push しても、main への PR でもテストが動く
+# イメージ作成とデプロイは、main に push（マージ）されたときだけ
+on:
+  push:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # ステップ1：コードの書き方のチェックとテスト
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v4
+
+      - name: PHP 8.2 を用意する
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, xml, ctype, json, pdo, pdo_sqlite, gd   # gd：画像アップロードのテストに使う
+          coverage: none
+
+      - name: Composer でライブラリを入れる
+        run: composer install --prefer-dist --no-progress
+
+      - name: .env を作る
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Pint（書き方がルールどおりか）
+        run: vendor/bin/pint --test
+
+      - name: テストを実行する（メモリ上の SQLite を使う）
+        run: php artisan test
+
+  # ステップ2：イメージを作って Docker Hub に置く
+  build-and-push:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        target: [ app, web ]       # Dockerfile の app（PHP-FPM）と web（Nginx）を1つずつ作る
+
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v4
+
+      - name: Docker Hub にログインする
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # タグは2つ：コミット SHA（ロールバック用）と latest
+      - name: イメージのタグを決める
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/dance-event-board-${{ matrix.target }}
+          tags: |
+            type=sha,prefix=,format=short
+            type=raw,value=latest
+
+      - name: イメージを作って push する
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+
+  # ステップ3：本番（EC2）にデプロイする
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: EC2 に SSH で入ってデプロイする
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USERNAME }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            set -e   # 途中で1つでも失敗したら、そこで止めてデプロイを失敗にする
+            cd ~/dance-event-board
+
+            # docker-compose.prod.yml と prod.conf を最新にする（.env.production と certs/ は Git の外なのでそのまま）
+            git fetch origin
+            git checkout -B main origin/main
+
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+
+            # DB の更新と、ジャンルの登録（GenreSeeder は、もうあるジャンルを二重に入れない）
+            docker compose -f docker-compose.prod.yml exec -T app php artisan migrate --force
+            docker compose -f docker-compose.prod.yml exec -T app php artisan db:seed --force
+
+            # 設定・ルート・画面の読み込みを速くする
+            docker compose -f docker-compose.prod.yml exec -T app php artisan config:cache
+            docker compose -f docker-compose.prod.yml exec -T app php artisan route:cache
+            docker compose -f docker-compose.prod.yml exec -T app php artisan view:cache
+
+            # 使わなくなった古いイメージを消して、ディスクの空きを保つ
+            docker image prune -f

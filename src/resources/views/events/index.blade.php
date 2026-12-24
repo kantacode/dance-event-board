@@ -1,89 +1,94 @@
-<x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between gap-4">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">出演者募集中のイベント</h2>
-            @auth
-                <a href="{{ route('events.create') }}" class="shrink-0 bg-indigo-600 text-white text-sm px-4 py-2 rounded hover:bg-indigo-700">
-                    ＋ 投稿する
-                </a>
-            @endauth
-        </div>
-    </x-slot>
+<x-app-layout title="出演者募集中のイベント">
+    {{-- 何か1つでも条件が入っているか --}}
+    @php($filtered = $selectedPrefectures || request()->anyFilled(['genre', 'beginner', 'keyword']))
 
-    @php($filtered = request()->hasAny(['genre', 'prefecture', 'beginner', 'keyword']))
-
-    <div class="py-6 sm:py-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <x-flash-message />
-
-            {{-- 絞り込みフォーム。スマホでは「絞り込み」ボタンで開閉する（Alpine.js） --}}
-            <div x-data="{ open: @js($filtered) }" class="bg-white rounded-lg shadow mb-6">
-                <button type="button" @click="open = !open" class="sm:hidden w-full flex items-center justify-between px-4 py-3 font-semibold text-gray-700">
-                    <span>絞り込み・検索 @if ($filtered)<span class="text-indigo-600 text-sm">（条件あり）</span>@endif</span>
-                    <span x-text="open ? '▲' : '▼'"></span>
-                </button>
-
-                <form method="GET" action="{{ route('events.index') }}" x-show="open" x-cloak
-                      class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end sm:!grid">
-                    <div class="lg:col-span-2">
-                        <label for="keyword" class="block text-sm font-medium text-gray-700">キーワード</label>
-                        <input id="keyword" name="keyword" type="search" value="{{ request('keyword') }}" placeholder="イベント名・説明で検索"
-                               class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    </div>
-                    <div>
-                        <label for="genre" class="block text-sm font-medium text-gray-700">ジャンル</label>
-                        <select id="genre" name="genre" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            <option value="">すべて</option>
-                            @foreach ($genres as $genre)
-                                <option value="{{ $genre->id }}" @selected(request('genre') == $genre->id)>{{ $genre->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="prefecture" class="block text-sm font-medium text-gray-700">エリア</label>
-                        <select id="prefecture" name="prefecture" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                            <option value="">すべて</option>
-                            @foreach ($prefectures as $prefecture)
-                                <option value="{{ $prefecture }}" @selected(request('prefecture') === $prefecture)>{{ $prefecture }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="flex flex-col gap-2">
-                        <label class="inline-flex items-center gap-2 text-sm text-gray-700">
-                            <input type="checkbox" name="beginner" value="1" class="rounded border-gray-300 text-indigo-600" @checked(request()->boolean('beginner'))>
-                            初心者OKのみ
-                        </label>
-                        <div class="flex gap-2">
-                            <button type="submit" class="flex-1 bg-indigo-600 text-white text-sm px-4 py-2 rounded hover:bg-indigo-700">絞り込む</button>
-                            @if ($filtered)
-                                <a href="{{ route('events.index') }}" class="text-sm text-gray-600 px-3 py-2 rounded border hover:bg-gray-50">クリア</a>
-                            @endif
-                        </div>
-                    </div>
-                </form>
+    <div class="layout">
+        {{-- 絞り込み。ジャンル・初心者OK は選んだらすぐ送信、エリアとキーワードはボタン（か Enter）で送信 --}}
+        <form class="filters" role="search" aria-label="イベントを絞り込む" method="GET" action="{{ route('events.index') }}"
+              x-data @change="if (['genre', 'beginner'].includes($event.target.name)) $el.requestSubmit()">
+            <div>
+                <p class="flabel">ジャンル</p>
+                <div class="chips" x-init="const c = $el.querySelector(':checked'); if (c) $el.scrollLeft = c.parentElement.offsetLeft - $el.offsetLeft - 16">
+                    <label class="chip"><input type="radio" name="genre" value="" @checked(! request()->filled('genre'))><span>すべて</span></label>
+                    @foreach ($genres as $genre)
+                        <label class="chip"><input type="radio" name="genre" value="{{ $genre->id }}" @checked(request('genre') == $genre->id)><span>{{ $genre->name }}</span></label>
+                    @endforeach
+                </div>
             </div>
 
-            <p class="text-sm text-gray-600 mb-4">{{ $events->total() }}件のイベント</p>
+            {{-- エリアは複数選べる。選び終わったら「このエリアで絞り込む」で送信（動きは resources/js/area-picker.js） --}}
+            <div x-data="areaPicker(@js($selectedPrefectures))">
+                <p class="flabel" id="area-label">エリア（複数選べます）</p>
+                <details class="area" @click.outside="$el.open = false" @keydown.escape="$el.open = false">
+                    <summary class="sel" aria-labelledby="area-label area-value"><span id="area-value" x-text="label">{{ $selectedPrefectures ? implode('、', $selectedPrefectures) : 'すべての地域' }}</span></summary>
+
+                    <div class="area-panel">
+                        <div class="area-list">
+                            @foreach ($regions as $region => $names)
+                                <div class="area-group" role="group" aria-label="{{ $region }}">
+                                    <div class="area-head">
+                                        <b>{{ $region }}</b>
+                                        <button type="button" class="area-all" @click="toggleRegion(@js($names))" x-text="hasAll(@js($names)) ? 'すべて外す' : 'すべて選ぶ'"></button>
+                                    </div>
+                                    <div class="area-chips">
+                                        @foreach ($names as $name)
+                                            <label class="chip"><input type="checkbox" name="prefecture[]" value="{{ $name }}" x-model="selected" @checked(in_array($name, $selectedPrefectures))><span>{{ $name }}</span></label>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <button type="submit" class="btn primary">このエリアで絞り込む</button>
+                    </div>
+                </details>
+            </div>
+
+            <label class="switch"><input type="checkbox" name="beginner" value="1" role="switch" @checked(request()->boolean('beginner'))>初心者OK</label>
+
+            <div>
+                <label class="flabel" for="keyword">キーワード</label>
+                <div class="search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <input class="in" id="keyword" name="keyword" type="search" value="{{ request('keyword') }}" placeholder="イベント名・説明で探す">
+                </div>
+            </div>
+
+            <button type="submit" class="btn primary">検索</button>
+
+            @if ($filtered)
+                <a class="clear inline-flex items-center" href="{{ route('events.index') }}">条件をクリア</a>
+            @endif
+        </form>
+
+        <section aria-labelledby="h-list">
+            <div class="head">
+                <h1 id="h-list">出演者募集中のイベント</h1>
+                <span class="count"><b>{{ $events->total() }}</b>件</span>
+            </div>
 
             @if ($events->isEmpty())
-                <div class="bg-white rounded-lg shadow p-8 text-center text-gray-600">
+                <div class="empty">
                     @if ($filtered)
-                        条件に合うイベントが見つかりませんでした。条件を変えてみてください。
+                        <b>条件に合うイベントがありません</b>
+                        ジャンルやエリアを変えて探してみてください。<br>
+                        <a class="btn" href="{{ route('events.index') }}">条件をクリア</a>
                     @else
-                        募集中のイベントはまだありません。
+                        <b>募集中のイベントはまだありません</b>
+                        出演者を集めたいイベントを投稿しましょう。<br>
+                        <a class="btn primary" href="{{ route('events.create') }}">イベントを投稿する</a>
                     @endif
                 </div>
             @else
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <ul class="cards">
                     @foreach ($events as $event)
-                        <x-event-card :event="$event" :wanted="in_array($event->id, $wantedIds)" />
+                        <x-event-card :event="$event" :wanted="in_array($event->id, $wantedIds)" :index="$loop->index" />
                     @endforeach
-                </div>
+                </ul>
 
-                <div class="mt-6">
-                    {{ $events->links() }}
-                </div>
+                {{ $events->links('components.pager') }}
             @endif
-        </div>
+
+            <div class="pb-12"></div>
+        </section>
     </div>
 </x-app-layout>

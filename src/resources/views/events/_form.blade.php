@@ -1,90 +1,119 @@
-{{-- 投稿・編集で共通の入力欄。$event があれば編集（今の値を初期値にする） --}}
-@php($event = $event ?? null)
+{{-- 投稿・編集で共通のフォーム。$event があれば編集（今の値を初期値にする）
+     x-model を付けた項目は、右側の「一覧ではこう表示されます」にすぐ反映される（resources/js/event-form.js） --}}
+@php
+    $event = $event ?? null;
+    $genreId = old('genre_id', $event?->genre_id);
+    $preview = [
+        'name' => old('title', $event?->title) ?? '',
+        'genre' => $genres->firstWhere('id', $genreId)?->name ?? '',
+        'prefecture' => old('prefecture', $event?->prefecture) ?? '',
+        'venue' => old('venue', $event?->venue) ?? '',
+        'date' => old('held_at', $event?->held_at?->format('Y-m-d\TH:i')) ?? '',
+        'deadline' => old('entry_deadline', $event?->entry_deadline?->format('Y-m-d')) ?? '',
+        // エラーで戻ったときは old() を見る（チェックを外した状態も残すため）
+        'beginner' => session()->hasOldInput() ? (bool) old('is_beginner_ok') : (bool) $event?->is_beginner_ok,
+        'image' => $event?->flyer_path ? asset('storage/' . $event->flyer_path) : null,
+        'seed' => 'event-' . $event?->id,
+    ];
+@endphp
 
-<div>
-    <x-input-label for="title" value="イベント名 *" />
-    <x-text-input id="title" name="title" type="text" class="mt-1 block w-full" :value="old('title', $event?->title)" maxlength="100" />
-    <x-input-error :messages="$errors->get('title')" class="mt-2" />
-</div>
+<div class="fwrap" x-data="eventForm(@js($preview))">
+    {{-- 画像を送るフォームには enctype="multipart/form-data" が必要 --}}
+    <form class="form" method="POST" action="{{ $action }}" enctype="multipart/form-data">
+        @csrf
+        @if ($event)
+            @method('PUT')
+        @endif
 
-<div>
-    <x-input-label for="genre_id" value="ジャンル *" />
-    <select id="genre_id" name="genre_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-        <option value="">選んでください</option>
-        @foreach ($genres as $genre)
-            <option value="{{ $genre->id }}" @selected(old('genre_id', $event?->genre_id) == $genre->id)>{{ $genre->name }}</option>
-        @endforeach
-    </select>
-    <x-input-error :messages="$errors->get('genre_id')" class="mt-2" />
-</div>
+        <div class="fgrid">
+            <x-field name="title" label="イベント名" required class="full">
+                <input class="in" id="title" name="title" type="text" maxlength="100" placeholder="例: 渋谷ダンスバトル vol.5" value="{{ $preview['name'] }}" x-model="name">
+            </x-field>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-    <div>
-        <x-input-label for="held_at" value="開催日時 *" />
-        <x-text-input id="held_at" name="held_at" type="datetime-local" class="mt-1 block w-full" :value="old('held_at', $event?->held_at?->format('Y-m-d\TH:i'))" />
-        <x-input-error :messages="$errors->get('held_at')" class="mt-2" />
-    </div>
-    <div>
-        <x-input-label for="entry_deadline" value="エントリー締切日 *" />
-        <x-text-input id="entry_deadline" name="entry_deadline" type="date" class="mt-1 block w-full" :value="old('entry_deadline', $event?->entry_deadline?->format('Y-m-d'))" />
-        <x-input-error :messages="$errors->get('entry_deadline')" class="mt-2" />
-    </div>
-</div>
+            <x-field name="genre_id" label="ジャンル" required>
+                <select class="sel" id="genre_id" name="genre_id" @change="genre = $event.target.value ? $event.target.selectedOptions[0].text : ''">
+                    <option value="">選んでください</option>
+                    @foreach ($genres as $genre)
+                        <option value="{{ $genre->id }}" @selected($genreId == $genre->id)>{{ $genre->name }}</option>
+                    @endforeach
+                </select>
+            </x-field>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-    <div>
-        <x-input-label for="venue" value="会場名 *" />
-        <x-text-input id="venue" name="venue" type="text" class="mt-1 block w-full" :value="old('venue', $event?->venue)" maxlength="100" />
-        <x-input-error :messages="$errors->get('venue')" class="mt-2" />
-    </div>
-    <div>
-        <x-input-label for="prefecture" value="エリア（都道府県） *" />
-        <select id="prefecture" name="prefecture" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-            <option value="">選んでください</option>
-            @foreach ($prefectures as $prefecture)
-                <option value="{{ $prefecture }}" @selected(old('prefecture', $event?->prefecture) === $prefecture)>{{ $prefecture }}</option>
-            @endforeach
-        </select>
-        <x-input-error :messages="$errors->get('prefecture')" class="mt-2" />
-    </div>
-</div>
+            <x-field name="prefecture" label="エリア（都道府県）" required>
+                <select class="sel" id="prefecture" name="prefecture" x-model="prefecture">
+                    <option value="">選んでください</option>
+                    @foreach ($prefectures as $prefecture)
+                        <option value="{{ $prefecture }}" @selected($preview['prefecture'] === $prefecture)>{{ $prefecture }}</option>
+                    @endforeach
+                </select>
+            </x-field>
 
-<div>
-    <x-input-label for="entry_fee" value="エントリー費（円。無料なら 0） *" />
-    <x-text-input id="entry_fee" name="entry_fee" type="number" min="0" class="mt-1 block w-full" :value="old('entry_fee', $event?->entry_fee ?? 0)" />
-    <x-input-error :messages="$errors->get('entry_fee')" class="mt-2" />
-</div>
+            <x-field name="held_at" label="開催日時" required>
+                <input class="in" id="held_at" name="held_at" type="datetime-local" value="{{ $preview['date'] }}" x-model="date">
+            </x-field>
 
-<div>
-    <label class="inline-flex items-center gap-2">
-        <input type="checkbox" name="is_beginner_ok" value="1" class="rounded border-gray-300 text-indigo-600"
-               @checked(old('is_beginner_ok', $event?->is_beginner_ok))>
-        <span class="text-sm text-gray-700">初心者OK</span>
-    </label>
-</div>
+            <x-field name="entry_deadline" label="エントリー締切日" required>
+                <input class="in" id="entry_deadline" name="entry_deadline" type="date" value="{{ $preview['deadline'] }}" x-model="deadline">
+            </x-field>
 
-<div>
-    <x-input-label for="description" value="説明（イベントの内容、出演条件など） *" />
-    <textarea id="description" name="description" rows="6" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500">{{ old('description', $event?->description) }}</textarea>
-    <x-input-error :messages="$errors->get('description')" class="mt-2" />
-</div>
+            <x-field name="venue" label="会場名" required>
+                <input class="in" id="venue" name="venue" type="text" maxlength="100" placeholder="例: 渋谷 STUDIO VORTEX" value="{{ $preview['venue'] }}" x-model="venue">
+            </x-field>
 
-<div>
-    <x-input-label for="contact" value="申込方法・連絡先（Instagram の ID、申込フォームの URL など） *" />
-    <x-text-input id="contact" name="contact" type="text" class="mt-1 block w-full" :value="old('contact', $event?->contact)" />
-    <x-input-error :messages="$errors->get('contact')" class="mt-2" />
-</div>
+            <x-field name="entry_fee" label="エントリー費（円）" hint="空欄か 0 なら無料と表示します">
+                <input class="in" id="entry_fee" name="entry_fee" type="number" min="0" inputmode="numeric" placeholder="0" value="{{ old('entry_fee', $event?->entry_fee) }}">
+            </x-field>
 
-{{-- 選んだ画像をその場でプレビューする（Alpine.js） --}}
-<div x-data="{ preview: null }">
-    <x-input-label for="flyer" :value="$event?->flyer_path ? 'フライヤー画像（変えるときだけ選ぶ。jpg・png、5MBまで）' : 'フライヤー画像（jpg・png、5MBまで。なくてもOK）'" />
+            <div class="field full">
+                <label class="switch"><input type="checkbox" name="is_beginner_ok" value="1" role="switch" @checked($preview['beginner']) x-model="beginner">初心者も参加できる</label>
+            </div>
 
-    @if ($event?->flyer_path)
-        <img x-show="!preview" src="{{ asset('storage/' . $event->flyer_path) }}" alt="今のフライヤー" class="mt-2 h-40 rounded border">
-    @endif
-    <img x-show="preview" :src="preview" alt="選んだ画像のプレビュー" class="mt-2 h-40 rounded border" style="display: none;">
+            <x-field name="contact" label="申込方法・連絡先" required class="full" hint="Instagram の ID や申込フォームの URL">
+                <input class="in" id="contact" name="contact" type="text" maxlength="255" placeholder="例: Instagram @shibuya_battle に DM" value="{{ old('contact', $event?->contact) }}">
+            </x-field>
 
-    <input id="flyer" name="flyer" type="file" accept="image/jpeg,image/png" class="mt-2 block w-full text-sm"
-           @change="const f = $event.target.files[0]; preview = f ? URL.createObjectURL(f) : null">
-    <x-input-error :messages="$errors->get('flyer')" class="mt-2" />
+            <x-field name="description" label="説明" required class="full">
+                <textarea class="in" id="description" name="description" rows="6" maxlength="2000" placeholder="イベントの内容、出演条件、観覧料など">{{ old('description', $event?->description) }}</textarea>
+            </x-field>
+
+            <div class="field full {{ $errors->has('flyer') ? 'err' : '' }}" :class="fileError && 'err'">
+                <span class="lab">フライヤー画像</span>
+                <label class="drop" :class="over && 'over'" @dragover.prevent="over = true" @dragleave.prevent="over = false" @drop.prevent="drop($event)">
+                    <input type="file" name="flyer" accept="image/jpeg,image/png" x-ref="file" @change="choose($event)">
+                    <span class="pv" x-html="art"></span>
+                    <span>
+                        <b>{{ $event?->flyer_path ? '画像を変更' : 'フライヤー画像を選ぶ' }}</b>
+                        <span x-text="fileName || 'ここにドラッグしても追加できます'"></span><br>
+                        <span>jpg・png、5MB まで。なくても投稿できます</span>
+                    </span>
+                </label>
+                <p class="msg" role="alert" x-show="fileError" x-text="fileError" x-cloak></p>
+                @error('flyer')
+                    <p class="msg" role="alert" x-show="!fileError">{{ $message }}</p>
+                @enderror
+            </div>
+        </div>
+
+        <button type="submit" class="btn primary wide">{{ $submit }}</button>
+    </form>
+
+    {{-- PC の幅のときだけ表示する --}}
+    <aside class="preview" aria-hidden="true">
+        <p class="flabel">一覧ではこう表示されます</p>
+        <ul class="cards">
+            <li class="card">
+                <div class="thumb"><div x-html="art"></div></div>
+                <div class="info">
+                    <p class="tags">
+                        <span class="tag g" x-show="genre" x-text="genre"></span>
+                        <span class="tag b" x-show="beginner">初心者OK</span>
+                    </p>
+                    <p class="name" x-text="name || 'イベント名'"></p>
+                    <p class="meta"><time x-text="dateText"></time><br><span x-text="placeText"></span></p>
+                    <div class="foot"><span class="dl" x-text="deadlineText"></span></div>
+                </div>
+            </li>
+        </ul>
+        <p class="hint">画像がない場合は、ジャンルの色でフライヤーを自動で作ります。</p>
+    </aside>
 </div>

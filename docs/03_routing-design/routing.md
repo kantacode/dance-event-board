@@ -21,8 +21,9 @@
 | パラメータ | 例 | 内容 |
 |---|---|---|
 | genre | genre=1 | ジャンルID で絞り込む |
-| prefecture | prefecture=東京都 | 都道府県で絞り込む |
+| prefecture | prefecture[]=東京都&prefecture[]=神奈川県 | 都道府県で絞り込む。複数選べる（Week 24 で変更。1つだけの prefecture=東京都 も使える） |
 | beginner | beginner=1 | 初心者OK のイベントだけにする |
+| keyword | keyword=バトル | イベント名か説明に、その言葉を含むものだけにする（Week 23 で追加） |
 
 - パラメータは組み合わせられる（例: `/events?genre=1&prefecture=東京都`）
 - どの条件でも、締切が今日以降のイベントだけを、締切が近い順に表示する

@@ -1,4 +1,4 @@
-<x-guest-layout>
+<x-guest-layout title="パスワードの再設定">
     <form method="POST" action="{{ route('password.store') }}">
         @csrf
 

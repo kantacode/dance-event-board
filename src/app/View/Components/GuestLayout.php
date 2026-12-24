@@ -7,6 +7,9 @@ use Illuminate\View\View;
 
 class GuestLayout extends Component
 {
+    // title: ブラウザのタブに出す名前（<x-guest-layout title="...">）
+    public function __construct(public ?string $title = null) {}
+
     /**
      * Get the view / contents that represents the component.
      */
